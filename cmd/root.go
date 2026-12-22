@@ -115,6 +115,7 @@ would copy without making any changes.`,
 			PreserveSymlinks: symlinks,
 			OutputDir:        outputDir,
 			DryRun:           dryRun,
+			Strict:           check, // a guard must not pass on what it could not see
 			Stdin:            cmd.InOrStdin(),
 		}, verbose, quiet, null, explain, check)
 	}

@@ -65,7 +65,7 @@ If `directory` is omitted the current working directory is used.
 | `--preserve-symlinks` | | With `--output`, recreate symlinks instead of skipping them. Links are never followed. |
 | `--dry-run` | | Show what would be done without writing any files. |
 | `--null` | `-0` | Separate printed paths with NUL instead of newline. |
-| `--check` | | Print excluded paths instead and exit 1 if there are any. |
+| `--check` | | Print excluded paths instead and exit 1 if there are any, or if part of the tree cannot be read. |
 | `--explain` | | Print every path with its verdict and the rule that decided it. |
 | `--verbose` | `-v` | Enable debug output (env: `BLACKLIST_VERBOSE`). |
 | `--quiet` | `-q` | Suppress all output except errors (env: `BLACKLIST_QUIET`). |

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -180,5 +181,29 @@ func TestErrors(t *testing.T) {
 		if _, _, err := run(t, args...); err == nil {
 			t.Errorf("%s: expected error", name)
 		}
+	}
+}
+
+func TestCheckUnreadableDirectory(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("permission semantics need a non-root Unix user")
+	}
+	dir := t.TempDir()
+	writeFile(t, dir, "sub/.env", "")
+	sub := filepath.Join(dir, "sub")
+	if err := os.Chmod(sub, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(sub, 0o755) }) //nolint:errcheck
+
+	if _, _, err := run(t, "-q", "--check", "-E", ".env", dir); err == nil {
+		t.Error("--check passed although a directory could not be read")
+	}
+	// An excluded directory is not read, so it is reported as usual.
+	if out, _, err := run(t, "-q", "--check", "-E", "sub/", dir); err == nil || out != "sub/\n" {
+		t.Errorf("excluded unreadable directory: err=%v out=%q", err, out)
+	}
+	if _, _, err := run(t, "-q", dir); err != nil {
+		t.Errorf("listing should skip unreadable directories, got %v", err)
 	}
 }

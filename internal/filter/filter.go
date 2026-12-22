@@ -76,6 +76,9 @@ type Options struct {
 	// DryRun prevents any file-system writes while still printing what would
 	// happen.
 	DryRun bool
+	// Strict fails the run when part of the tree cannot be read, instead of
+	// logging a warning and skipping it.
+	Strict bool
 	// Logger is used for diagnostic output.  If nil, the default slog logger
 	// is used.
 	Logger *slog.Logger
@@ -169,6 +172,9 @@ func Run(opts Options) ([]Result, error) {
 
 	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
+			if opts.Strict {
+				return walkErr
+			}
 			log.Warn("walk error", "path", path, "error", walkErr)
 			return nil // continue walking
 		}

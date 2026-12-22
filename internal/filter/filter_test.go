@@ -410,3 +410,37 @@ func TestRun_Permissions(t *testing.T) {
 		}
 	})
 }
+
+// symlink creates a symlink, skipping the test where that is unsupported.
+func symlink(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		t.Skip("symlinks unsupported:", err)
+	}
+}
+
+func TestRun_OutputAliasesSource(t *testing.T) {
+	parent := makeTree(t, "src/a.go", "src/dist/old")
+	src := filepath.Join(parent, "src")
+	links := t.TempDir()
+	symlink(t, src, filepath.Join(links, "src"))
+	symlink(t, parent, filepath.Join(links, "parent"))
+	symlink(t, filepath.Join(src, "dist"), filepath.Join(links, "dist"))
+
+	for _, name := range []string{"src", "parent"} {
+		if _, err := filter.Run(filter.Options{Dir: src, OutputDir: filepath.Join(links, name)}); err == nil {
+			t.Errorf("%s: expected error", name)
+		}
+	}
+	if data, err := os.ReadFile(filepath.Join(src, "a.go")); err != nil || string(data) != "content" {
+		t.Errorf("source file damaged: %q, %v", data, err)
+	}
+
+	// An output directory inside the source is skipped, also via a symlink.
+	if _, err := filter.Run(filter.Options{Dir: src, OutputDir: filepath.Join(links, "dist")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(src, "dist", "dist")); !os.IsNotExist(err) {
+		t.Error("output directory was copied into itself")
+	}
+}

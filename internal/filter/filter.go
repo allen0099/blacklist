@@ -105,12 +105,22 @@ func Run(opts Options) ([]Result, error) {
 	// Resolve the output directory.  Writing into the source tree itself (or
 	// into a parent of it) would overwrite the files being read.
 	var outDir string
+	var outInfo fs.FileInfo // nil when the output directory does not exist yet
 	if opts.OutputDir != "" {
 		if outDir, err = filepath.Abs(opts.OutputDir); err != nil {
 			return nil, fmt.Errorf("resolving output directory: %w", err)
 		}
-		if within(outDir, dir) {
-			return nil, fmt.Errorf("output directory %q must not contain the source directory %q", outDir, dir)
+		if outInfo, err = os.Stat(outDir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("accessing output directory: %w", err)
+		}
+		if outInfo != nil {
+			contains, err := isAncestor(outInfo, dir)
+			if err != nil {
+				return nil, err
+			}
+			if contains {
+				return nil, fmt.Errorf("output directory %q must not contain the source directory %q", outDir, dir)
+			}
 		}
 	}
 
@@ -170,8 +180,10 @@ func Run(opts Options) ([]Result, error) {
 		}
 
 		// Never walk into the output directory when it lives inside dir.
-		if d.IsDir() && path == outDir {
-			return fs.SkipDir
+		if d.IsDir() && outInfo != nil {
+			if info, err := d.Info(); err == nil && os.SameFile(info, outInfo) {
+				return fs.SkipDir
+			}
 		}
 
 		// Use forward slashes for consistent cross-platform matching.
@@ -245,10 +257,28 @@ func Run(opts Options) ([]Result, error) {
 	return results, nil
 }
 
-// within reports whether child is parent itself or lies inside it.
-func within(parent, child string) bool {
-	rel, err := filepath.Rel(parent, child)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+// isAncestor reports whether dir is the directory described by parent or lies
+// inside it.  It compares file identity, not names, so symlinks and
+// case-insensitive file systems cannot hide the overlap.
+func isAncestor(parent fs.FileInfo, dir string) (bool, error) {
+	dir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return false, fmt.Errorf("resolving %q: %w", dir, err)
+	}
+	for {
+		info, err := os.Stat(dir)
+		if err != nil {
+			return false, fmt.Errorf("accessing %q: %w", dir, err)
+		}
+		if os.SameFile(info, parent) {
+			return true, nil
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			return false, nil
+		}
+		dir = up
+	}
 }
 
 // inherited tracks the outermost directory whose verdict its descendants

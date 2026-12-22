@@ -18,6 +18,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -459,6 +460,12 @@ func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logge
 	}
 	var dirs []dirTime
 
+	if !opts.DryRun {
+		if err := os.MkdirAll(dstRoot, 0o755); err != nil {
+			return fmt.Errorf("creating output directory: %w", err)
+		}
+	}
+
 	for _, r := range results {
 		if !r.Included() {
 			continue
@@ -483,6 +490,9 @@ func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logge
 				log.Info("dry-run: would link", "src", r.Path, "dst", dst)
 				continue
 			}
+			if err := makeDirs(dstRoot, path.Dir(r.Rel), 0o755); err != nil {
+				return err
+			}
 			if err := copySymlink(r.Path, dst); err != nil {
 				return err
 			}
@@ -493,8 +503,8 @@ func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logge
 				continue
 			}
 			// Keep the owner's write bit so the directory can be filled.
-			if err := os.MkdirAll(dst, info.Mode().Perm()|0o700); err != nil {
-				return fmt.Errorf("creating directory %q: %w", dst, err)
+			if err := makeDirs(dstRoot, r.Rel, info.Mode().Perm()|0o700); err != nil {
+				return err
 			}
 			dirs = append(dirs, dirTime{dst, info.ModTime()})
 
@@ -502,6 +512,9 @@ func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logge
 			if opts.DryRun {
 				log.Info("dry-run: would copy", "src", r.Path, "dst", dst)
 				continue
+			}
+			if err := makeDirs(dstRoot, path.Dir(r.Rel), 0o755); err != nil {
+				return err
 			}
 			if err := copyFile(r.Path, dst, info); err != nil {
 				return err
@@ -519,13 +532,36 @@ func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logge
 	return nil
 }
 
-// replace prepares dst to be written: it creates the parent directories and
-// removes an existing entry, so a stale symlink in the output is never
-// written through.
-func replace(dst string) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return fmt.Errorf("creating parent directories for %q: %w", dst, err)
+// makeDirs creates the slash-separated directory rel and its parents below
+// root.  Unlike os.MkdirAll it replaces symlinks with real directories, so
+// that nothing is written outside root through a stale one.
+func makeDirs(root, rel string, mode fs.FileMode) error {
+	if rel == "." {
+		return nil
 	}
+	dir := root
+	for _, name := range strings.Split(rel, "/") {
+		dir = filepath.Join(dir, name)
+		if info, err := os.Lstat(dir); err == nil {
+			if info.IsDir() {
+				continue
+			}
+			if info.Mode()&os.ModeSymlink != 0 {
+				if err := os.Remove(dir); err != nil {
+					return fmt.Errorf("replacing link %q: %w", dir, err)
+				}
+			}
+		}
+		if err := os.Mkdir(dir, mode); err != nil {
+			return fmt.Errorf("creating directory %q: %w", dir, err)
+		}
+	}
+	return nil
+}
+
+// replace removes an existing entry at dst, so a stale symlink in the output
+// is never written through.
+func replace(dst string) error {
 	if err := os.Remove(dst); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("replacing %q: %w", dst, err)
 	}

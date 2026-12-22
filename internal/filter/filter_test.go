@@ -456,3 +456,42 @@ func TestRun_SymlinkedRoot(t *testing.T) {
 		t.Errorf("included = %v, want %v", got, want)
 	}
 }
+
+func TestRun_StaleDirectorySymlink(t *testing.T) {
+	for name, opts := range map[string]filter.Options{
+		"copied parent": {},
+		// The parent is excluded, so only the protected file is copied.
+		"excluded parent": {ExcludePatterns: []string{"sub/"}, ProtectPatterns: []string{"a.go"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			outside := t.TempDir()
+			victim := filepath.Join(outside, "a.go")
+			if err := os.WriteFile(victim, []byte("safe"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			opts.Dir, opts.OutputDir = makeTree(t, "sub/a.go"), t.TempDir()
+			symlink(t, outside, filepath.Join(opts.OutputDir, "sub"))
+			if _, err := filter.Run(opts); err != nil {
+				t.Fatal(err)
+			}
+			if data, _ := os.ReadFile(victim); string(data) != "safe" {
+				t.Errorf("file outside output was overwritten: %q", data)
+			}
+			if data, _ := os.ReadFile(filepath.Join(opts.OutputDir, "sub", "a.go")); string(data) != "content" {
+				t.Errorf("sub/a.go = %q", data)
+			}
+		})
+	}
+}
+
+func TestRun_OutputRootSymlink(t *testing.T) {
+	real := t.TempDir()
+	link := filepath.Join(t.TempDir(), "out")
+	symlink(t, real, link)
+	if _, err := filter.Run(filter.Options{Dir: makeTree(t, "a.go"), OutputDir: link}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(real, "a.go")); err != nil {
+		t.Error("the output directory itself may be a symlink:", err)
+	}
+}

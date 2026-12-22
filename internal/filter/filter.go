@@ -357,8 +357,59 @@ func parsePattern(line, origin string) (pattern, bool) {
 		line += "/*"
 	}
 	// doublestar reads {a,b} as alternatives; gitignore does not.
-	p.glob = strings.NewReplacer("{", `\{`, "}", `\}`).Replace(line)
+	p.glob = strings.NewReplacer("{", `\{`, "}", `\}`).Replace(expandClasses(line))
 	return p, true
+}
+
+// posixClasses maps the POSIX character classes to doublestar ranges.  As in
+// git they are ASCII only and never match a slash.
+var posixClasses = map[string]string{
+	"alnum":  "a-zA-Z0-9",
+	"alpha":  "a-zA-Z",
+	"blank":  " \t",
+	"cntrl":  "\x00-\x1f\x7f",
+	"digit":  "0-9",
+	"graph":  `\!-.0-~`,
+	"lower":  "a-z",
+	"print":  " -.0-~",
+	"punct":  "\\!-.:-@[-`{-~",
+	"space":  " \t\n\r",
+	"upper":  "A-Z",
+	"xdigit": "0-9a-fA-F",
+}
+
+// expandClasses replaces POSIX classes such as [:digit:], which doublestar
+// lacks, inside the bracket expressions of a glob.
+func expandClasses(glob string) string {
+	var b strings.Builder
+	inBrackets := false
+	for i := 0; i < len(glob); i++ {
+		start := i
+		switch c := glob[i]; {
+		case c == '\\' && i+1 < len(glob):
+			i++
+		case !inBrackets && c == '[':
+			inBrackets = true
+			if i+1 < len(glob) && (glob[i+1] == '!' || glob[i+1] == '^') {
+				i++
+			}
+			// A leading ] is a literal, not the end.
+			if i+1 < len(glob) && glob[i+1] == ']' {
+				i++
+			}
+		case inBrackets && c == ']':
+			inBrackets = false
+		case inBrackets && strings.HasPrefix(glob[i:], "[:"):
+			name, _, _ := strings.Cut(glob[i+2:], ":]")
+			if set, ok := posixClasses[name]; ok {
+				b.WriteString(set)
+				i += len("[:"+name+":]") - 1
+				continue
+			}
+		}
+		b.WriteString(glob[start : i+1])
+	}
+	return b.String()
 }
 
 // addLines appends the patterns in data, labelling each "name:N".

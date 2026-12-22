@@ -511,6 +511,11 @@ func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logge
 			}
 			dirs = append(dirs, dirTime{dst, info.ModTime()})
 
+		case !info.Mode().IsRegular():
+			// Opening a FIFO would block until something writes to it.
+			log.Warn("skipping special file", "path", r.Path, "mode", info.Mode())
+			continue
+
 		default:
 			if opts.DryRun {
 				log.Info("dry-run: would copy", "src", r.Path, "dst", dst)

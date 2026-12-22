@@ -61,7 +61,7 @@ If `directory` is omitted the current working directory is used.
 | `--exclude-pattern <p>` | `-E` | Exclusion pattern given directly. Repeatable. |
 | `--protect-pattern <p>` | `-P` | Protection pattern given directly. Repeatable. |
 | `--use-gitignore` | | Also exclude what the tree's `.gitignore` files ignore, and `.git`. |
-| `--output <dir>` | `-o` | Copy included files to this directory (preserving structure, permissions and modification times). Must not be the source directory or one of its parents; an output directory inside the source is skipped. |
+| `--output <dir>` | `-o` | Copy included files to this directory (preserving structure, permissions and modification times). Must not be the source directory or one of its parents; an output directory inside the source is skipped. Special files such as FIFOs and sockets are not copied. |
 | `--preserve-symlinks` | | With `--output`, recreate symlinks instead of skipping them. Links are never followed. |
 | `--dry-run` | | Show what would be done without writing any files. |
 | `--null` | `-0` | Separate printed paths with NUL instead of newline. |

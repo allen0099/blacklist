@@ -1,6 +1,7 @@
 package filter_test
 
 import (
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -493,5 +494,24 @@ func TestRun_OutputRootSymlink(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(real, "a.go")); err != nil {
 		t.Error("the output directory itself may be a symlink:", err)
+	}
+}
+
+func TestRun_SpecialFile(t *testing.T) {
+	src := makeTree(t, "a.go")
+	l, err := net.Listen("unix", filepath.Join(src, "sock"))
+	if err != nil {
+		t.Skip("unix sockets unsupported:", err)
+	}
+	defer l.Close()
+	out := t.TempDir()
+	if _, err := filter.Run(filter.Options{Dir: src, OutputDir: out}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "a.go")); err != nil {
+		t.Error(err)
+	}
+	if _, err := os.Lstat(filepath.Join(out, "sock")); !os.IsNotExist(err) {
+		t.Error("socket should not be copied")
 	}
 }

@@ -76,6 +76,7 @@ func TestGitCompat(t *testing.T) {
 		{"whitelist", map[string]string{"": "*\n!*/\n!*.go"}},
 		{"whitelist two types", map[string]string{"": "*\n!*/\n!*.py\n!*.robot"}},
 		{"comments and blanks", map[string]string{"": "# c\n\n*.html\n"}},
+		{"only spaces", map[string]string{"": "   \n*.html\n  \r\n"}},
 		{"crlf", map[string]string{"": "*.html\r\n*.js\r\n"}},
 		{"nested", map[string]string{"": "*.log", "sub/": "/app/"}},
 		{"nested re-include", map[string]string{"": "*.log", "sub/": "!keep.log"}},

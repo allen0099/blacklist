@@ -323,12 +323,15 @@ type rules []pattern
 // and comments.  See https://git-scm.com/docs/gitignore#_pattern_format.
 func parsePattern(line, origin string) (pattern, bool) {
 	line = strings.TrimSuffix(line, "\r")
-	if line == "" || line[0] == '#' {
+	if strings.HasPrefix(line, "#") {
 		return pattern{}, false
 	}
 	// Trailing spaces are ignored unless escaped with a backslash.
 	for strings.HasSuffix(line, " ") && !strings.HasSuffix(line, `\ `) {
 		line = line[:len(line)-1]
+	}
+	if line == "" {
+		return pattern{}, false
 	}
 	p := pattern{origin: origin + ": " + line}
 	switch {

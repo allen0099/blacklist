@@ -444,3 +444,15 @@ func TestRun_OutputAliasesSource(t *testing.T) {
 		t.Error("output directory was copied into itself")
 	}
 }
+
+func TestRun_SymlinkedRoot(t *testing.T) {
+	link := filepath.Join(t.TempDir(), "link")
+	symlink(t, makeTree(t, "a.go", "sub/b.go"), link)
+	results, err := filter.Run(filter.Options{Dir: link})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := included(results), []string{"a.go", "sub", "sub/b.go"}; !slices.Equal(got, want) {
+		t.Errorf("included = %v, want %v", got, want)
+	}
+}

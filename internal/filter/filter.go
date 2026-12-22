@@ -94,6 +94,11 @@ func Run(opts Options) ([]Result, error) {
 		return nil, fmt.Errorf("resolving directory: %w", err)
 	}
 
+	// WalkDir does not follow a symlink given as its root.
+	if dir, err = filepath.EvalSymlinks(dir); err != nil {
+		return nil, fmt.Errorf("accessing directory %q: %w", opts.Dir, err)
+	}
+
 	info, err := os.Stat(dir)
 	if err != nil {
 		return nil, fmt.Errorf("accessing directory %q: %w", dir, err)
@@ -258,13 +263,9 @@ func Run(opts Options) ([]Result, error) {
 }
 
 // isAncestor reports whether dir is the directory described by parent or lies
-// inside it.  It compares file identity, not names, so symlinks and
+// inside it; dir must not contain symlinks.  It compares file identity, not names, so symlinks and
 // case-insensitive file systems cannot hide the overlap.
 func isAncestor(parent fs.FileInfo, dir string) (bool, error) {
-	dir, err := filepath.EvalSymlinks(dir)
-	if err != nil {
-		return false, fmt.Errorf("resolving %q: %w", dir, err)
-	}
 	for {
 		info, err := os.Stat(dir)
 		if err != nil {

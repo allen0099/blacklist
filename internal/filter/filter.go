@@ -514,11 +514,12 @@ func matchGitignores(gitignores map[string]rules, rel string, isDir bool) (bool,
 // copyResults copies each included file to dstRoot, preserving the relative
 // sub-tree, permissions and modification times.
 func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logger) error {
-	type dirTime struct {
+	type dirMeta struct {
 		path  string
+		mode  fs.FileMode
 		mtime time.Time
 	}
-	var dirs []dirTime
+	var dirs []dirMeta
 
 	if !opts.DryRun {
 		if err := os.MkdirAll(dstRoot, 0o755); err != nil {
@@ -563,10 +564,11 @@ func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logge
 				continue
 			}
 			// Keep the owner's write bit so the directory can be filled.
-			if err := makeDirs(dstRoot, r.Rel, info.Mode().Perm()|0o700); err != nil {
+			mode := info.Mode().Perm() | 0o700
+			if err := makeDirs(dstRoot, r.Rel, mode); err != nil {
 				return err
 			}
-			dirs = append(dirs, dirTime{dst, info.ModTime()})
+			dirs = append(dirs, dirMeta{dst, mode, info.ModTime()})
 
 		case !info.Mode().IsRegular():
 			// Opening a FIFO would block until something writes to it.
@@ -589,7 +591,11 @@ func copyResults(results []Result, dstRoot string, opts Options, log *slog.Logge
 	}
 
 	// Directory times last: creating entries inside a directory updates it.
+	// Chmod because the umask and existing directories affect the mode.
 	for _, d := range dirs {
+		if err := os.Chmod(d.path, d.mode); err != nil {
+			return fmt.Errorf("setting mode on %q: %w", d.path, err)
+		}
 		if err := os.Chtimes(d.path, time.Time{}, d.mtime); err != nil {
 			return fmt.Errorf("setting times on %q: %w", d.path, err)
 		}

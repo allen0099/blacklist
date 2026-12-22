@@ -375,6 +375,26 @@ func TestRun_Permissions(t *testing.T) {
 		}
 	})
 
+	t.Run("directory mode ignores umask and existing mode", func(t *testing.T) {
+		root := makeTree(t, "new/f.go", "old/f.go")
+		out := makeTree(t, "old/f.go")
+		for _, d := range []string{"new", "old"} {
+			chmod(t, filepath.Join(root, d), 0o777)
+		}
+		if _, err := filter.Run(filter.Options{Dir: root, OutputDir: out}); err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range []string{"new", "old"} {
+			info, err := os.Stat(filepath.Join(out, d))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.Mode().Perm() != 0o777 {
+				t.Errorf("%s mode = %v, want 0777", d, info.Mode().Perm())
+			}
+		}
+	})
+
 	t.Run("unreadable source file", func(t *testing.T) {
 		root := makeTree(t, "secret.go")
 		chmod(t, filepath.Join(root, "secret.go"), 0o000)

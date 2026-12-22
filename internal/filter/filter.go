@@ -363,6 +363,7 @@ func parsePattern(line, origin string) (pattern, bool) {
 
 // addLines appends the patterns in data, labelling each "name:N".
 func (r rules) addLines(name, data string) rules {
+	data = strings.TrimPrefix(data, "\ufeff") // git skips a UTF-8 BOM too
 	for i, line := range strings.Split(data, "\n") {
 		if p, ok := parsePattern(line, fmt.Sprintf("%s:%d", name, i+1)); ok {
 			r = append(r, p)

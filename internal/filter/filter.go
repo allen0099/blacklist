@@ -478,7 +478,12 @@ func loadRules(files, patterns []string, stdin io.Reader) (rules, error) {
 // root, returning nil if it has none.
 func loadGitignore(root, relDir string) (rules, error) {
 	name := relDir + ".gitignore"
-	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+	file := filepath.Join(root, filepath.FromSlash(name))
+	// git ignores a .gitignore that is not a file, e.g. a directory.
+	if info, err := os.Stat(file); err == nil && !info.Mode().IsRegular() {
+		return nil, nil
+	}
+	data, err := os.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}

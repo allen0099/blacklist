@@ -515,3 +515,14 @@ func TestRun_SpecialFile(t *testing.T) {
 		t.Error("socket should not be copied")
 	}
 }
+
+func TestRun_GitignoreIsDirectory(t *testing.T) {
+	root := makeTree(t, ".gitignore/x", "a.go")
+	results, err := filter.Run(filter.Options{Dir: root, UseGitignore: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := included(results), []string{".gitignore", ".gitignore/x", "a.go"}; !slices.Equal(got, want) {
+		t.Errorf("included = %v, want %v", got, want)
+	}
+}

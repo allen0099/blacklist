@@ -2,6 +2,7 @@ package cmd_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -205,5 +206,21 @@ func TestCheckUnreadableDirectory(t *testing.T) {
 	}
 	if _, _, err := run(t, "-q", dir); err != nil {
 		t.Errorf("listing should skip unreadable directories, got %v", err)
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("disk full") }
+
+func TestOutputWriteError(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "a.go", "")
+	root := cmd.NewRootCmd("v1.2.3")
+	root.SetArgs([]string{"-q", dir})
+	root.SetOut(failingWriter{})
+	root.SetErr(&bytes.Buffer{})
+	if err := root.Execute(); err == nil {
+		t.Error("expected an error when stdout cannot be written")
 	}
 }

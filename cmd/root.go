@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bufio"
 	"fmt"
 	"log/slog"
 	"os"
@@ -176,7 +177,7 @@ func runCmd(
 	if null {
 		sep = "\x00"
 	}
-	out := cmd.OutOrStdout()
+	out := bufio.NewWriter(cmd.OutOrStdout()) // keeps the first write error for Flush
 	var violations int
 	for _, r := range results {
 		if !r.Included() {
@@ -194,6 +195,10 @@ func runCmd(
 		case listed:
 			fmt.Fprint(out, r.Rel+sep)
 		}
+	}
+
+	if err := out.Flush(); err != nil {
+		return fmt.Errorf("writing output: %w", err)
 	}
 
 	// Summary log.

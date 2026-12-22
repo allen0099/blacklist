@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.2](https://github.com/allen0099/blacklist/compare/v0.2.1...v0.2.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **check:** fail when part of the tree cannot be read ([727bcb4](https://github.com/allen0099/blacklist/commit/727bcb48ef055f6c2fdd7d83ea2a9178485a347d))
+* **cmd:** report errors writing the file list ([f871bed](https://github.com/allen0099/blacklist/commit/f871bede66df4f63fba2e19d9ab58cf1442f12ab))
+* **deps:** update alpine docker tag to v3.25 ([#26](https://github.com/allen0099/blacklist/issues/26)) ([d6c3657](https://github.com/allen0099/blacklist/commit/d6c3657fecd1ca4b5b96c7f6db68325bb239f548))
+* **deps:** update go toolchain directive to v1.27.4 ([#23](https://github.com/allen0099/blacklist/issues/23)) ([efc6c92](https://github.com/allen0099/blacklist/commit/efc6c9247f66cc6482d4b8207a20b46508d6f6cb))
+* **deps:** update go toolchain directive to v1.27.5 ([#27](https://github.com/allen0099/blacklist/issues/27)) ([517965d](https://github.com/allen0099/blacklist/commit/517965d81fa727f27e2c33c054b030400adaa7ed))
+* **deps:** update module github.com/bmatcuk/doublestar/v4 to v4.10.7 ([#25](https://github.com/allen0099/blacklist/issues/25)) ([4d5ba7c](https://github.com/allen0099/blacklist/commit/4d5ba7cdec1fd7db41351d1918a9cd07062e249d))
+* **deps:** update module github.com/spf13/pflag to v1.1.0 ([ff5e6c6](https://github.com/allen0099/blacklist/commit/ff5e6c607a27cacc571d56f90a0e62ebfb65e7c8))
+* **filter:** detect output directories that alias the source ([8f438fe](https://github.com/allen0099/blacklist/commit/8f438fee26c1e46765420fe6954e1f38e375e68e))
+* **filter:** do not panic on pattern lines made of spaces ([20e07d7](https://github.com/allen0099/blacklist/commit/20e07d76820733532a6d68ed57e2c6975d35d2cc))
+* **filter:** do not write through symlinked directories in the output ([cff6ba9](https://github.com/allen0099/blacklist/commit/cff6ba9fbf2dc2c9b1701c646591cf64d57965e0))
+* **filter:** ignore a .gitignore that is not a regular file ([70816c8](https://github.com/allen0099/blacklist/commit/70816c8af26e15b0100a05e2c4f25f77d0134c7f))
+* **filter:** ignore a UTF-8 BOM in pattern files ([b675755](https://github.com/allen0099/blacklist/commit/b675755e46d563ea41089f7ee37f6a3e184e2d35))
+* **filter:** preserve directory permissions regardless of umask ([d989395](https://github.com/allen0099/blacklist/commit/d98939536275355de739e89b00f4daf98e4476cb))
+* **filter:** skip special files when copying ([e4486c9](https://github.com/allen0099/blacklist/commit/e4486c9ab44f55ed2815b462d920e49cf995405c))
+* **filter:** support POSIX character classes in patterns ([bf540a3](https://github.com/allen0099/blacklist/commit/bf540a33eeaa3ff33bc5955861b68d3079e981dc))
+* **filter:** walk a source directory given as a symlink ([5e67f53](https://github.com/allen0099/blacklist/commit/5e67f53135d7bdbd4c30ea35188ce93f2ca3b7c4))
+
 ## [0.2.1](https://github.com/allen0099/blacklist/compare/v0.2.0...v0.2.1) (2026-10-28)
 
 

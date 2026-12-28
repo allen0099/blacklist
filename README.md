@@ -44,6 +44,9 @@ go build -o blacklist .
 docker pull ghcr.io/allen0099/blacklist:latest
 ```
 
+The image includes `sh` and `curl`, so it can be used as a CI job image (see
+[Use in GitLab CI](#use-in-gitlab-ci)).
+
 ## Usage
 
 ```
@@ -195,7 +198,7 @@ script. Pin a minor version: 0.x releases may change the output format.
 ```yaml
 package:
   image:
-    name: ghcr.io/allen0099/blacklist:0.2
+    name: ghcr.io/allen0099/blacklist:0.3
     entrypoint: [""]
   script:
     - blacklist --check -E .env -E '*.pem' .

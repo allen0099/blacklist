@@ -18,6 +18,9 @@ RUN CGO_ENABLED=0 go build \
 # ── Final stage ────────────────────────────────────────────────────────────────
 FROM alpine:3.25
 
+# busybox wget ignores https_proxy and no_proxy; CI jobs need a client that honours them.
+RUN apk add --no-cache curl
+
 # Alpine (not scratch) keeps a shell for CI job images; run as non-root.
 RUN adduser -D -u 1000 blacklist
 

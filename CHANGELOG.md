@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/allen0099/blacklist/compare/v0.2.2...v0.3.0) (2026-12-28)
+
+
+### Features
+
+* **docker:** include curl in the image ([#28](https://github.com/allen0099/blacklist/issues/28)) ([5c8999e](https://github.com/allen0099/blacklist/commit/5c8999e01067a0e7c5a162a1077f6c1970e89f97))
+
 ## [0.2.2](https://github.com/allen0099/blacklist/compare/v0.2.1...v0.2.2) (2026-12-22)
 
 

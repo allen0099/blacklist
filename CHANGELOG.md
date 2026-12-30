@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/allen0099/blacklist/compare/v0.3.0...v0.3.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/bmatcuk/doublestar/v4 to v4.10.9 ([#30](https://github.com/allen0099/blacklist/issues/30)) ([46f06ef](https://github.com/allen0099/blacklist/commit/46f06efbaed85c7f960d31416a17413254688157))
+
 ## [0.3.0](https://github.com/allen0099/blacklist/compare/v0.2.2...v0.3.0) (2026-12-28)
 
 
